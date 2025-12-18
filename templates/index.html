@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Spam Message Detector</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 800px;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1rem;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .input-section {
+            margin-bottom: 25px;
+        }
+        
+        .input-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+        
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 120px;
+            transition: border 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        #checkBtn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        #checkBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        #clearBtn {
+            background: #f5f5f5;
+            color: #333;
+        }
+        
+        #clearBtn:hover {
+            background: #e0e0e0;
+        }
+        
+        .result-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 25px;
+            display: none;
+            border: 1px solid #e9ecef;
+        }
+        
+        .result-section.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .status {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+        
+        .spam {
+            color: #e74c3c;
+        }
+        
+        .ham {
+            color: #27ae60;
+        }
+        
+        .confidence {
+            background: #e8f4fc;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .details {
+            margin-top: 15px;
+        }
+        
+        .detail-item {
+            margin: 8px 0;
+            padding: 5px 0;
+        }
+        
+        .indicators {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .indicator {
+            background: #e9ecef;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+        }
+        
+        .examples {
+            margin-top: 30px;
+            background: #f0f7ff;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .examples h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .example-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .example-btn {
+            padding: 10px;
+            background: white;
+            border: 1px solid #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            text-align: left;
+        }
+        
+        .example-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        .loader {
+            display: none;
+            text-align: center;
+            margin: 15px 0;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .example-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 AI Spam Message Detector</h1>
+            <p>Detect spam messages using AI and rule-based analysis</p>
+        </div>
+        
+        <div class="content">
+            <div class="input-section">
+                <h2>Enter a message to check:</h2>
+                <textarea id="messageInput" placeholder="Paste or type your message here..."></textarea>
+                
+                <div class="buttons">
+                    <button id="checkBtn">Check for Spam</button>
+                    <button id="clearBtn">Clear</button>
+                </div>
+                
+                <div class="loader" id="loader">
+                    <div class="spinner"></div>
+                    <p>Analyzing message...</p>
+                </div>
+            </div>
+            
+            <div class="result-section" id="resultSection">
+                <div class="result-header">
+                    <div class="status" id="statusText">Result</div>
+                    <div class="confidence">Confidence: <span id="confidenceText">0%</span></div>
+                </div>
+                
+                <div class="details">
+                    <div class="detail-item" id="explanationText">Analysis result will appear here.</div>
+                    <div class="detail-item"><strong>Spam Score:</strong> <span id="scoreText">0</span>/20</div>
+                    <div class="detail-item"><strong>Message Preview:</strong> <span id="previewText"></span></div>
+                    
+                    <div class="detail-item">
+                        <strong>Detected Indicators:</strong>
+                        <div class="indicators" id="indicatorsContainer"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="examples">
+                <h3>Try Example Messages:</h3>
+                <div class="example-buttons">
+                    <button class="example-btn" data-example="Free entry in 2 a wkly comp to win FA Cup final tkts 21st May 2005">Spam Example 1</button>
+                    <button class="example-btn" data-example="URGENT! You have won a 1 week FREE membership in our $100,000 Prize">Spam Example 2</button>
+                    <button class="example-btn" data-example="Ok lar... Joking wif u oni....">Ham Example 1</button>
+                    <button class="example-btn" data-example="I'm gonna be home soon and i don't want to talk about this stuff">Ham Example 2</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const messageInput = document.getElementById('messageInput');
+            const checkBtn = document.getElementById('checkBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const resultSection = document.getElementById('resultSection');
+            const statusText = document.getElementById('statusText');
+            const confidenceText = document.getElementById('confidenceText');
+            const explanationText = document.getElementById('explanationText');
+            const scoreText = document.getElementById('scoreText');
+            const previewText = document.getElementById('previewText');
+            const indicatorsContainer = document.getElementById('indicatorsContainer');
+            const loader = document.getElementById('loader');
+            const exampleBtns = document.querySelectorAll('.example-btn');
+            
+            // Example button handlers
+            exampleBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    messageInput.value = this.getAttribute('data-example');
+                    resultSection.classList.remove('show');
+                });
+            });
+            
+            // Check for spam
+            checkBtn.addEventListener('click', async function() {
+                const message = messageInput.value.trim();
+                
+                if (!message) {
+                    alert('Please enter a message to check.');
+                    return;
+                }
+                
+                // Show loader, hide results
+                loader.style.display = 'block';
+                resultSection.classList.remove('show');
+                
+                try {
+                    const response = await fetch('/predict', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: new URLSearchParams({
+                            'message': message
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    // Hide loader
+                    loader.style.display = 'none';
+                    
+                    // Display results
+                    if (data.error) {
+                        statusText.textContent = 'Error';
+                        statusText.className = 'status';
+                        explanationText.textContent = data.error;
+                    } else {
+                        const isSpam = data.is_spam;
+                        const confidence = Math.round(data.confidence);
+                        
+                        statusText.textContent = isSpam ? '🚫 SPAM DETECTED' : '✅ LEGITIMATE MESSAGE';
+                        statusText.className = `status ${isSpam ? 'spam' : 'ham'}`;
+                        confidenceText.textContent = `${confidence}%`;
+                        explanationText.textContent = data.explanation;
+                        scoreText.textContent = data.score;
+                        
+                        // Show message preview
+                        previewText.textContent = data.message_preview || 
+                            (message.length > 100 ? message.substring(0, 100) + '...' : message);
+                        
+                        // Show indicators
+                        indicatorsContainer.innerHTML = '';
+                        if (data.indicators && data.indicators.length > 0) {
+                            data.indicators.forEach(indicator => {
+                                const span = document.createElement('span');
+                                span.className = 'indicator';
+                                span.textContent = indicator;
+                                indicatorsContainer.appendChild(span);
+                            });
+                        } else {
+                            indicatorsContainer.innerHTML = '<span class="indicator">No specific indicators found</span>';
+                        }
+                    }
+                    
+                    // Show result section
+                    resultSection.classList.add('show');
+                    
+                } catch (error) {
+                    loader.style.display = 'none';
+                    alert('Error checking message. Please try again.');
+                    console.error(error);
+                }
+            });
+            
+            // Clear button
+            clearBtn.addEventListener('click', function() {
+                messageInput.value = '';
+                resultSection.classList.remove('show');
+            });
+            
+            // Allow Ctrl+Enter to submit
+            messageInput.addEventListener('keydown', function(e) {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    checkBtn.click();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
